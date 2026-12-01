@@ -351,6 +351,7 @@ nav.side::after{content:"";position:absolute;width:220px;height:220px;border-rad
 .cbox{background:var(--card);border-radius:20px;padding:26px 28px;width:min(460px,100%);box-shadow:0 30px 80px -30px rgba(0,0,0,.5);animation:pop .16s ease-out}
 .cbox h2{font-size:20px;font-weight:800}.cbox p{color:var(--ink2);margin:10px 0 0}
 @keyframes pop{from{transform:scale(.96);opacity:0}}
+.delmem{color:var(--err)!important}.delmem:hover{border-color:var(--err)!important}
 .danger-zone{border-color:#F5C2BB}
 /* ---------- thème sombre ---------- */
 :root[data-theme=dark]{
@@ -1470,8 +1471,8 @@ async function renderCfg(m) {
   </div>
 
   <div class="card pad cfgsec"><h2>Gestionnaires évalués</h2><div class="sub">Les personnes dont le travail est contrôlé.</div>
-    <table class="t"><thead><tr><th>Nom affiché</th><th>Compte Asana</th><th>Actif</th></tr></thead><tbody>
-    ${D.members.map((x, i) => `<tr data-mi="${i}"><td><input class="inp sm" data-m="name" value="${esc(x.name)}" style="width:100%"></td><td><select class="inp sm" data-m="gid">${userOpts(x.gid, "Aucun compte")}</select></td><td><input type="checkbox" data-m="active" ${x.active !== false ? "checked" : ""}></td></tr>`).join("")}
+    <table class="t"><thead><tr><th>Nom affiché</th><th>Compte Asana</th><th>Actif</th><th></th></tr></thead><tbody>
+    ${D.members.map((x, i) => `<tr data-mi="${i}"><td><input class="inp sm" data-m="name" value="${esc(x.name)}" style="width:100%"></td><td><select class="inp sm" data-m="gid">${userOpts(x.gid, "Aucun compte")}</select></td><td><input type="checkbox" data-m="active" ${x.active !== false ? "checked" : ""}></td><td style="text-align:right"><button class="btn ghost sm delmem" data-del="${i}" title="Supprimer ce membre">✕ Supprimer</button></td></tr>`).join("")}
     </tbody></table><button class="btn ghost sm" id="addMem" style="margin-top:12px">＋ Ajouter un membre</button></div>
 
   <div class="card pad cfgsec"><h2>Accès et réglages</h2><div class="sub">Toute personne membre du projet Asana peut se connecter et faire des contrôles. Les administrateurs voient en plus la configuration, le rapport et peuvent supprimer.</div>
@@ -1507,6 +1508,16 @@ async function renderCfg(m) {
   });
   $("#addPt").onclick = () => { pts.push({ id: "p_" + uid(), label: "Nouveau point", desc: "", tip: "", w: 2 }); renderCfg(m); };
   m.querySelectorAll("[data-mi]").forEach(tr => { const x = D.members[+tr.dataset.mi]; tr.querySelectorAll("[data-m]").forEach(el => el.onchange = el.oninput = () => { const k = el.dataset.m; x[k] = k === "active" ? el.checked : el.value; }); });
+  m.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => {
+    const x = D.members[+b.dataset.del]; const nm = x.name || "ce membre";
+    if (!await confirmBox(`Supprimer ${nm} ?`, `${nm} ne fera plus partie des gestionnaires évalués. Ses anciens contrôles restent dans l'historique et dans Asana.`, "Oui, supprimer")) return;
+    D.members.splice(+b.dataset.del, 1);
+    if (x.id && S.cfg.members.some(y => y.id === x.id)) {
+      try { const cfg = clone(S.cfg); cfg.members = cfg.members.filter(y => y.id !== x.id); await saveConfig(cfg); toast(`${nm} a été supprimé.`); }
+      catch (e) { toast("Erreur : " + e.message, 5000); }
+    }
+    renderCfg(m);
+  });
   $("#addMem").onclick = () => { D.members.push({ id: "m_" + uid(), name: "", gid: "", active: true }); renderCfg(m); };
   m.querySelectorAll("[data-adm]").forEach(cb => cb.onchange = () => { const g = cb.dataset.adm; D.admins = cb.checked ? [...new Set([...D.admins, g])] : D.admins.filter(x => x !== g); cb.parentElement.classList.toggle("on", cb.checked); });
   $("#c_week").oninput = e => D.weeklyTarget = +e.target.value;
