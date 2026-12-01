@@ -1035,7 +1035,7 @@ function renderForm(m) {
   const members = S.cfg.members.filter(x => x.active !== false || x.id === f.memberId);
   m.innerHTML = `
   <div class="head">
-    <div><h1>${f.editGid ? "Modifier le contrôle" : "Nouveau contrôle"}</h1><p>Évalue chaque point : Conforme, Erreur, Remarque ou N/A. La note apparaît quand tout est évalué.</p></div>
+    <div><h1>${f.editGid ? "Modifier le contrôle" : "Nouveau contrôle"}</h1><p>Évalue chaque point : Conforme, Erreur, Remarque satisfaction client ou N/A. La note apparaît quand tout est évalué.</p></div>
   </div>
   <div class="formgrid">
     <div>
@@ -1082,7 +1082,7 @@ function ptRow(p, i) {
     <div class="seg">
       <button class="ok ${st === "ok" ? "on" : ""}" data-set="ok" title="Conforme">✓ Conforme</button>
       <button class="err ${st === "err" ? "on" : ""}" data-set="err" title="Erreur : retire des points">✕ Erreur</button>
-      <button class="rem ${st === "rem" ? "on" : ""}" data-set="rem" title="Petite remarque : notée et suivie, mais aucun point retiré">Remarque</button>
+      <button class="rem ${st === "rem" ? "on" : ""}" data-set="rem" title="Petite remarque : notée et suivie, mais aucun point retiré">Remarque satisfaction client</button>
       <button class="na ${st === "na" ? "on" : ""}" data-set="na" title="Ne s'applique pas (compte comme conforme)">N/A</button>
     </div>
   </div>`;
@@ -1343,7 +1343,7 @@ function openOccurrences(p) {
   ov.innerHTML = `<div class="drawer"><div class="row" style="justify-content:space-between"><span class="tag">${esc(S.cfg.types[p.type]?.label || p.type)}</span><button class="iconb" id="x">✕</button></div>
   <h2 style="margin-top:10px">${esc(p.label)}${p.crit ? " ⚠️" : ""}</h2>
   <div style="color:var(--mute)">${p.err} erreur${p.err > 1 ? "s" : ""} sur ${p.appl} contrôle${p.appl > 1 ? "s" : ""} où le point s'applique (${pct(p.err, p.appl)} %)${p.rem ? ` · ${p.rem} remarque${p.rem > 1 ? "s" : ""} (en bleu)` : ""}</div>
-  <div style="margin-top:18px">${p.occ.map(r => `<div class="res"><span class="st ${r.results[p.id] === "rem" ? "rem" : "err"}" title="${r.results[p.id] === "rem" ? "Remarque" : "Erreur"}">${esc(fmtDate(r.date))}</span><div style="flex:1"><b>${esc(r.memberName)}</b> · ${esc(r.clientId)} ${esc(r.clientName)}<br><span style="color:var(--ink2)">${esc(r.notes[p.id] || "")}</span></div>${asanaBtn(r.gid, r.url, "Asana ↗", "btn ghost sm")}</div>`).join("")}</div></div>`;
+  <div style="margin-top:18px">${p.occ.map(r => `<div class="res"><span class="st ${r.results[p.id] === "rem" ? "rem" : "err"}" title="${r.results[p.id] === "rem" ? "Remarque satisfaction client" : "Erreur"}">${esc(fmtDate(r.date))}</span><div style="flex:1"><b>${esc(r.memberName)}</b> · ${esc(r.clientId)} ${esc(r.clientName)}<br><span style="color:var(--ink2)">${esc(r.notes[p.id] || "")}</span></div>${asanaBtn(r.gid, r.url, "Asana ↗", "btn ghost sm")}</div>`).join("")}</div></div>`;
   document.body.appendChild(ov);
   ov.onclick = e => { if (e.target === ov) ov.remove(); };
   $("#x", ov).onclick = () => ov.remove();
@@ -1414,7 +1414,7 @@ function openRecord(r) {
   ${r.link ? `<dt>Fiche</dt><dd>${/^https:\/\//.test(r.link) ? `<a href="${esc(r.link)}" target="_blank" rel="noopener">${esc(r.link)}</a>` : esc(r.link)}</dd>` : ""}
   ${r.comment ? `<dt>Commentaire</dt><dd>${esc(r.comment)}</dd>` : ""}</dl>
   ${coachList(coach(r))}
-  <div style="margin-top:14px">${ids.sort((a, c) => ord[r.results[a]] - ord[r.results[c]]).map(k => `<div class="res"><span class="st ${r.results[k]}">${{ ok: "Conforme", err: "Erreur", rem: "Remarque", na: "N/A" }[r.results[k]]}</span><div><b>${esc(r.labels[k] || k)}</b>${(r.critical || []).includes(k) ? " ⚠️" : ""}${r.notes[k] ? `<br><span style="color:var(--ink2)">${esc(r.notes[k])}</span>` : ""}</div></div>`).join("")}</div>
+  <div style="margin-top:14px">${ids.sort((a, c) => ord[r.results[a]] - ord[r.results[c]]).map(k => `<div class="res"><span class="st ${r.results[k]}">${{ ok: "Conforme", err: "Erreur", rem: "Remarque satisfaction client", na: "N/A" }[r.results[k]]}</span><div><b>${esc(r.labels[k] || k)}</b>${(r.critical || []).includes(k) ? " ⚠️" : ""}${r.notes[k] ? `<br><span style="color:var(--ink2)">${esc(r.notes[k])}</span>` : ""}</div></div>`).join("")}</div>
   <div class="row" style="margin-top:22px">${r.imported ? `<a class="btn ghost sm" href="${esc(r.url)}" target="_blank" rel="noopener">Voir l'ancien contrôle dans Asana ↗</a>` : asanaBtn(r.gid, r.url, "Ouvrir dans Asana ↗")}
   ${canEdit ? `<button class="btn sm" id="editR">Modifier</button>` : ""}
   ${isSamuel() ? `<button class="btn danger sm" id="delR">Retirer des stats</button>` : ""}</div></div>`;
