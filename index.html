@@ -568,11 +568,11 @@ async function mockApi(method, path, body) {
     if (method === "POST") { const gid = "S" + (TDB.n++); TDB.sections[gid] = body.name; SECTION_NAMES[gid] = body.name; tdbSave(); return R({ gid, name: body.name }); }
     return R(Object.entries(TDB.sections).map(([gid, name]) => ({ gid, name })));
   }
-  if ((m = p.match(/^\/sections\/(\w+)\/tasks$/))) return R(Object.entries(TDB.tasks).filter(([, t]) => t.section === m[1]).map(([gid, t]) => ({ gid, name: t.name, notes: t.notes })));
+  if ((m = p.match(/^\/sections\/(\w+)\/tasks$/))) return R(Object.entries(TDB.tasks).filter(([, t]) => t.section === m[1]).map(([gid, t]) => ({ gid, name: t.name, notes: t.notes, html_notes: t.html, created_at: t.created, created_by: t.by || { gid: S.me.gid, name: S.me.name }, permalink_url: "#test" })));
   if (false) return R(Object.entries(TDB.tasks).filter(([, t]) => t.project === PROJECT).map(([gid, t]) => ({ gid, name: t.name, notes: t.notes, permalink_url: "#test", created_at: t.created })));
   if (p === "/tasks" && method === "POST") {
     const gid = "T" + (TDB.n++);
-    TDB.tasks[gid] = { name: body.name, html: body.html_notes || "", notes: htmlToText(body.html_notes), project: (body.projects || [])[0], section: null, completed: !!body.completed, created: new Date().toISOString() };
+    TDB.tasks[gid] = { name: body.name, html: body.html_notes || "", notes: htmlToText(body.html_notes), project: (body.projects || [])[0], section: null, completed: !!body.completed, created: new Date().toISOString(), by: { gid: S.me.gid, name: S.me.name } };
     tdbSave(); return R({ gid });
   }
   if ((m = p.match(/^\/sections\/(\w+)\/addTask$/))) { if (TDB.tasks[body.task]) TDB.tasks[body.task].section = m[1]; tdbSave(); return R({}); }
@@ -729,18 +729,108 @@ async function saveConfig(cfg) {
 
 /* ---------------- records ---------------- */
 async function loadRecords() {
-  const tasks = await getAll(`/sections/${HIST}/tasks?opt_fields=name,notes,permalink_url,created_at`);
+  const tasks = await getAll(`/sections/${HIST}/tasks?opt_fields=name,html_notes,notes,permalink_url,created_at,created_by.name`);
+  if (S.isAdmin && tasks.some(t => /QCDATA:|QCIMPORT:/.test(t.notes || ""))) { await migrateLegacy(tasks); return loadRecords(); }
   const recs = [];
-  for (const t of tasks) {
-    const d = extractJSON(t.notes, "QCDATA:");
-    if (d && d.type && d.results) { recs.push(Object.assign(d, { gid: t.gid, url: t.permalink_url })); continue; }
-    const imp = extractJSON(t.notes, "QCIMPORT:");
-    if (imp && imp.recs) recs.push(...expandImport(imp, t.gid));
-  }
+  for (const t of tasks) { const r = parseControl(t); if (r) recs.push(r); }
   recs.sort((a, b) => (b.date + (b.createdAt || "")).localeCompare(a.date + (a.createdAt || "")));
   const hb = S.cfg.hiddenBefore || "", hid = new Set(S.cfg.hiddenIds || []);
-  S.hiddenCount = recs.filter(r => r.type !== "opti" || (hb && (r.createdAt || r.date) < hb) || hid.has(r.gid)).length;
-  S.records = recs.filter(r => r.type === "opti" && !(hb && (r.createdAt || r.date) < hb) && !hid.has(r.gid)); S.loaded = true;
+  S.hiddenCount = recs.filter(r => (hb && (r.createdAt || r.date) < hb) || hid.has(r.gid)).length;
+  S.records = recs.filter(r => !(hb && (r.createdAt || r.date) < hb) && !hid.has(r.gid)); S.loaded = true;
+}
+/* Une tâche = un contrôle, en texte clair. L'outil relit la description lisible. */
+const ST_ICON = { ok: "✅", err: "❌", rem: "🔵", na: "➖" };
+const ST_SUFFIX = { rem: " (remarque)", na: " (ne s'applique pas)" };
+function memberByName(n) { const k = norm(n); return S.cfg.members.find(m => norm(m.name) === k) || null; }
+function labelToId(label) {
+  const k = norm(label);
+  for (const t of Object.keys(S.cfg.checklists)) { const p = S.cfg.checklists[t].find(x => norm(x.label) === k); if (p) return p.id; }
+  const all = Object.values(DEFAULT_CONFIG.checklists).flat().find(x => norm(x.label) === k); if (all) return all.id;
+  return "old_" + k.replace(/ /g, "_").slice(0, 30);
+}
+function parseControl(t) {
+  const html = String(t.html_notes || "");
+  if (!/Points évalués/.test(html)) return null;
+  const doc = new DOMParser().parseFromString(html.replace(/<br\s*\/?>/gi, "\n"), "text/html");
+  const body = doc.body; const lines = [];
+  let sec = "meta"; const sections = { meta: [], resume: [], points: [] };
+  for (const node of body.childNodes) {
+    if (node.nodeName === "H2") { const h = norm(node.textContent); sec = h.startsWith("resume") ? "resume" : h.startsWith("points") ? "points" : "other"; continue; }
+    if (node.nodeName === "UL" || node.nodeName === "OL") { node.querySelectorAll("li").forEach(li => (sections[sec] || []).push(li.textContent.trim())); continue; }
+    String(node.textContent || "").split("\n").forEach(l => { l = l.trim(); if (l) (sections[sec] || []).push(l); });
+  }
+  const meta = {};
+  sections.meta.forEach(l => { const i = l.indexOf(" : "); if (i > 0) meta[norm(l.slice(0, i))] = l.slice(i + 3).trim(); });
+  const results = {}, notes = {}, labels = {};
+  for (const l of sections.points) {
+    const st = Object.keys(ST_ICON).find(k => l.startsWith(ST_ICON[k])); if (!st) continue;
+    let rest = l.slice(ST_ICON[st].length).trim(); let note = "";
+    const i = rest.indexOf(" : "); if (i > 0) { note = rest.slice(i + 3).trim(); rest = rest.slice(0, i); }
+    rest = rest.replace(/\s*⚠️\s*$/, "").replace(/\s*\((remarque|ne s'applique pas)\)\s*$/, "").trim();
+    const id = labelToId(rest); results[id] = st; labels[id] = rest; if (note) notes[id] = note;
+  }
+  if (!Object.keys(results).length) return null;
+  const dm = (meta["date du controle"] || "").match(/(\d{2})\/(\d{2})\/(\d{4})/);
+  const date = dm ? `${dm[3]}-${dm[2]}-${dm[1]}` : (t.created_at || "").slice(0, 10);
+  const memberName = meta["realisee par"] || "?"; const mem = memberByName(memberName);
+  const sc = scoreOf("opti", results);
+  const crit = Object.keys(results).filter(id => results[id] === "err" && (S.cfg.checklists.opti || []).find(p => p.id === id)?.critical);
+  const src = meta["source"] || ""; const imported = /ancien/i.test(src);
+  const om = src.match(/(\d+)\s*\/\s*22/);
+  const link = (meta["lien de la fiche"] || "").trim();
+  return { v: 2, type: "opti", imported, status: imported ? (om ? "verified" : "noscore") : "", oldScore: om ? +om[1] : null,
+    clientId: meta["n client"] || meta["no client"] || "", clientName: meta["nom du client"] || t.name, link,
+    memberId: mem ? mem.id : "x_" + norm(memberName), memberName: mem ? mem.name : memberName, memberGid: mem ? mem.gid : "",
+    controllerName: meta["controle fait par"] || t.created_by?.name || "", controllerGid: imported ? "" : (t.created_by?.gid || ""),
+    date, results, notes, labels, critical: crit, score: sc.earned, total: sc.possible, comment: sections.resume.join("\n"),
+    createdAt: imported ? date : (t.created_at || date), gid: t.gid, url: t.permalink_url };
+}
+function recordName(r) { return `${r.clientId ? r.clientId + " " : ""}${r.clientName}`; }
+function recordNotes(r) {
+  const pts = S.cfg.checklists.opti || []; const lab = (k) => r.labels?.[k] || pts.find(p => p.id === k)?.label || k;
+  const errs = Object.keys(r.results).filter(k => r.results[k] === "err"), rems = Object.keys(r.results).filter(k => r.results[k] === "rem");
+  const b = band(pct(r.score, r.total), (r.critical || []).length > 0);
+  let h = `<body><strong>Note : ${pct(r.score, r.total)} % · ${xml(b.label)}</strong><br/>`;
+  h += `${errs.length} erreur${errs.length > 1 ? "s" : ""} · ${rems.length} remarque${rems.length > 1 ? "s" : ""}${(r.critical || []).length ? " · point critique échoué ⚠️" : ""}<br/><br/>`;
+  if (r.clientId) h += `N° client : ${xml(r.clientId)}<br/>`;
+  h += `Nom du client : ${xml(r.clientName)}<br/>Réalisée par : ${xml(r.memberName)}<br/>Contrôle fait par : ${xml(r.controllerName || "")}<br/>Date du contrôle : ${xml(fmtDate(r.date))}`;
+  if (r.link && /^https:\/\//.test(r.link)) h += `<br/>Lien de la fiche : ${xml(r.link)}`;
+  if (r.imported) h += `<br/>Source : ancien système${r.oldScore != null ? ` (note inscrite à l'époque : ${r.oldScore}/22)` : ""}`;
+  if (r.comment) h += `<h2>Résumé</h2>${xml(r.comment).replace(/\n/g, "<br/>")}`;
+  const order = { err: 0, rem: 1, na: 2, ok: 3 };
+  const ids = Object.keys(r.results).sort((a, c) => order[r.results[a]] - order[r.results[c]]);
+  h += `<h2>Points évalués</h2><ul>${ids.map(k => { const st = r.results[k]; return `<li>${ST_ICON[st]} ${xml(lab(k))}${ST_SUFFIX[st] || ""}${(r.critical || []).includes(k) ? " ⚠️" : ""}${r.notes?.[k] ? ` : ${xml(r.notes[k])}` : ""}</li>`; }).join("")}</ul>`;
+  const co = coach(r);
+  if (co.length) h += `<h2>Comment aborder les points</h2><ul>${co.map(c => `<li>${xml(c.label)} : ${xml(c.tip)}</li>`).join("")}</ul>`;
+  return h + `</body>`;
+}
+/* Conversion unique des anciens formats (paquets QCIMPORT et blocs QCDATA) vers une tâche lisible par contrôle */
+async function migrateLegacy(tasks) {
+  const ov = document.createElement("div"); ov.className = "ov center";
+  ov.innerHTML = `<div class="cbox"><h2>Mise à jour de l'historique</h2><p id="migMsg">Conversion des contrôles en tâches lisibles…</p></div>`;
+  document.body.appendChild(ov);
+  try {
+    const jobs = []; const toDelete = [];
+    for (const t of tasks) {
+      const d = extractJSON(t.notes, "QCDATA:");
+      if (d && d.results) { jobs.push({ rec: d, gid: t.gid }); continue; }
+      const imp = extractJSON(t.notes, "QCIMPORT:");
+      if (imp && imp.recs) { expandImport(imp, t.gid).forEach(r => jobs.push({ rec: r })); toDelete.push(t.gid); }
+    }
+    let done = 0, i = 0;
+    const work = async (job) => {
+      const r = job.rec;
+      if (job.gid) await api("PUT", `/tasks/${job.gid}`, { name: recordName(r), html_notes: recordNotes(r) });
+      else {
+        const j = await api("POST", "/tasks", { name: recordName(r), html_notes: recordNotes(r), projects: [PROJECT], completed: true });
+        await api("POST", `/sections/${HIST}/addTask`, { task: j.data.gid });
+      }
+      done++; const el = $("#migMsg"); if (el) el.textContent = `Conversion des contrôles en tâches lisibles : ${done} / ${jobs.length}`;
+    };
+    await Promise.all(Array.from({ length: 3 }, async () => { while (i < jobs.length) await work(jobs[i++]); }));
+    for (const g of toDelete) await api("DELETE", `/tasks/${g}`);
+    toast(`${jobs.length} contrôles convertis en tâches lisibles.`);
+  } finally { ov.remove(); }
 }
 function expandImport(imp, taskGid) {
   return imp.recs.map(x => {
@@ -752,29 +842,6 @@ function expandImport(imp, taskGid) {
     const crit = Object.keys(results).filter(id => results[id] === "err" && (S.cfg.checklists[type] || []).find(p => p.id === id)?.critical);
     return { v: 1, imported: true, status, oldScore, type, clientId, clientName, link: "", memberId, memberName, memberGid: "", controllerGid: "", controllerName, date, results, notes: oldNotes || {}, labels, critical: crit, score: sc.earned, total: sc.possible, comment: comment || "", createdAt: date, gid: "imp-" + src, url: "https://app.asana.com/0/0/" + src + "/f", importTask: taskGid };
   });
-}
-function recordName(r) {
-  return `${r.type === "reopt" ? "Réopti" : "Opti"} · ${r.critical.length ? "⚠️ " : ""}${pct(r.score, r.total)} % · ${r.clientId ? r.clientId + " " : ""}${r.clientName} · ${r.memberName}`;
-}
-function recordNotes(r) {
-  const errs = Object.keys(r.results).filter(k => r.results[k] === "err");
-  const lab = (k) => r.labels[k] || k;
-  let h = `<body><h2>${xml(S.cfg.types[r.type]?.label || r.type)} · ${xml(r.clientId)} ${xml(r.clientName)}</h2>`;
-  const b = band(pct(r.score, r.total), r.critical.length > 0);
-  h += `<strong>Score : ${pct(r.score, r.total)} % (${xml(b.label)})</strong> · ${errs.length} erreur${errs.length > 1 ? "s" : ""}${r.critical.length ? " · point critique échoué" : ""}<br/>`;
-  h += `Réalisée par : ${xml(r.memberName)}<br/>Contrôle fait par : ${xml(r.controllerName)}<br/>Date du contrôle : ${xml(fmtDate(r.date))}`;
-  if (r.link) h += `<br/>Fiche : ${/^https:\/\//.test(r.link) ? `<a href="${xml(r.link)}">${xml(r.link)}</a>` : xml(r.link)}`;
-  const rems = Object.keys(r.results).filter(k => r.results[k] === "rem");
-  if (rems.length) h += `<h2>Remarques, sans perte de points (${rems.length})</h2><ul>${rems.map(k => `<li><strong>${xml(lab(k))}</strong> : ${xml(r.notes[k] || "")}</li>`).join("")}</ul>`;
-  h += `<h2>Erreurs (${errs.length})</h2>`;
-  if (errs.length) {
-    h += "<ul>" + errs.map(k => `<li><strong>${xml(lab(k))}</strong>${r.critical.includes(k) ? " ⚠️" : ""} : ${xml(r.notes[k] || "")}</li>`).join("") + "</ul>";
-  } else h += "Aucune erreur. Contrôle parfait.";
-  if (r.comment) h += `<h2>Commentaire</h2>${xml(r.comment).replace(/\n/g, "<br/>")}`;
-  const co = coach(r);
-  if (co.length) h += `<h2>Comment aborder les points</h2><ul>${co.map(c => `<li><strong>${xml(c.label)}</strong> : ${xml(c.tip)}</li>`).join("")}</ul>`;
-  h += `<hr/><em>Généré par l'outil Contrôle de qualité 2.0. Ne pas modifier le bloc ci-dessous.</em><pre>QCDATA:${xml(JSON.stringify(stripRec(r)))}</pre></body>`;
-  return h;
 }
 function isSamuel() { return S.me && S.me.gid === USERS.samuel; }
 function confirmBox(title, text, okLabel, danger = true) {
@@ -1078,7 +1145,7 @@ async function saveControl() {
   const rec = {
     v: 1, type: f.type, clientId: f.clientId.trim(), clientName: f.clientName.trim(), link: f.link.trim(),
     memberId: mem.id, memberName: mem.name, memberGid: mem.gid || "",
-    controllerGid: old ? old.controllerGid : S.me.gid, controllerName: old ? old.controllerName : S.me.name,
+    controllerGid: old ? old.controllerGid : S.me.gid, controllerName: old ? old.controllerName : S.me.name, imported: false,
     date: f.date || todayStr(), results, notes, labels, critical: sc.crit.map(p => p.id),
     score: sc.score, total: sc.total, comment: f.comment.trim(),
     correctionGid: old ? old.correctionGid || "" : "", createdAt: old ? old.createdAt : new Date().toISOString()
@@ -1576,13 +1643,13 @@ function renderImportSummary(m) {
     const recs = sel(); if (!recs.length) return toast("Aucun contrôle sélectionné.");
     const b = $("#impSave"); b.disabled = true; b.innerHTML = '<div class="spin"></div>Enregistrement…';
     try {
-      for (const t of [...new Set(S.records.filter(r => r.imported).map(r => r.importTask))]) await api("DELETE", `/tasks/${t}`);
-      const chunks = []; for (let i = 0; i < recs.length; i += 80) chunks.push(recs.slice(i, i + 80));
-      for (let i = 0; i < chunks.length; i++) {
-        const data = packImport(chunks[i]);
-        const j = await api("POST", "/tasks", { name: `📦 Ancien historique importé ${i + 1}/${chunks.length} (ne pas supprimer)`, projects: [PROJECT], completed: true, html_notes: `<body><h2>Ancien historique du contrôle de qualité</h2>${chunks[i].length} contrôles de l'ancien système, reconstitués à partir des sous-tâches. Utilisé par l'outil Contrôle de qualité 2.0. <strong>Ne pas modifier.</strong><hr/><pre>QCIMPORT:${xml(JSON.stringify(data))}</pre></body>` });
+      for (const r of S.records.filter(r => r.imported)) await api("DELETE", `/tasks/${r.gid}`);
+      const all = expandImport(packImport(recs), "new");
+      let k = 0, done = 0;
+      await Promise.all(Array.from({ length: 3 }, async () => { while (k < all.length) { const r = all[k++];
+        const j = await api("POST", "/tasks", { name: recordName(r), html_notes: recordNotes(r), projects: [PROJECT], completed: true });
         await api("POST", `/sections/${HIST}/addTask`, { task: j.data.gid });
-      }
+        done++; b.innerHTML = `<div class="spin"></div>Enregistrement ${done} / ${all.length}…`; } }));
       await loadRecords(); S.dash.old = true; toast(`${recs.length} anciens contrôles ajoutés.`); go("dash");
     } catch (e) { toast("Erreur : " + e.message, 5000); b.disabled = false; b.textContent = "Ajouter à l'outil"; }
   };
