@@ -18,9 +18,9 @@
   --brand:#29298A; --brand-2:#3A3AB0; --brand-bg:#EEEEF9;
   --paper:#F4F5FA; --card:#FFFFFF; --ink:#16173F; --ink2:#3A3C66; --mute:#6D7090; --line:#E4E6F0; --line2:#D5D8E6;
   --ok:#22A447; --okbg:#E7F6EB; --err:#EC5544; --errbg:#FDEDEA; --warn:#E5A600; --warnbg:#FFF5D6;
-  --rem:#4A82F0; --rembg:#EAF1FE; --na:#8A8DA6; --nabg:#EEEFF5;
+  --rem:#4A82F0; --rembg:#EAF1FE; --sat:#8A5CF0; --satbg:#F1ECFE; --na:#8A8DA6; --nabg:#EEEFF5;
   --accent:#4A82F0; --accentbg:#EAF1FE; --field:#FFFFFF; --glass:rgba(255,255,255,.94);
-  --t-ok:#14672E; --t-err:#9A2618; --t-warn:#7A5800; --t-rem:#1F4FB8;
+  --t-ok:#14672E; --t-err:#9A2618; --t-warn:#7A5800; --t-rem:#1F4FB8; --t-sat:#5B2DB8;
   --r:16px; --shadow:0 1px 2px rgba(22,23,63,.04),0 10px 28px -18px rgba(22,23,63,.22);
 }
 *{box-sizing:border-box;min-width:0}
@@ -114,24 +114,24 @@ main{padding:24px 40px 80px;min-width:0}
 .pt{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:12px;align-items:start;padding:14px 18px;border-top:1px solid var(--line);transition:background .2s;position:relative}
 .pts-head + .pt{border-top:0}
 .pt::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:transparent;transition:background .2s}
-.pt.ok::before{background:var(--ok)}.pt.err::before{background:var(--err)}.pt.rem::before{background:var(--rem)}.pt.na::before{background:var(--na)}.pt.todo::before{background:#E4E6F0}
+.pt.ok::before{background:var(--ok)}.pt.err::before{background:var(--err)}.pt.rem::before{background:var(--rem)}.pt.sat::before{background:var(--sat)}.pt.na::before{background:var(--na)}.pt.todo::before{background:#E4E6F0}
 .pt.err{background:linear-gradient(90deg,var(--errbg),var(--card) 75%)}
-.pt.rem{background:linear-gradient(90deg,var(--rembg),var(--card) 75%)}
+.pt.rem{background:linear-gradient(90deg,var(--rembg),var(--card) 75%)}.pt.sat{background:linear-gradient(90deg,var(--satbg),var(--card) 75%)}
 .pt.na .lab,.pt.na .desc{opacity:.55}
 .pt.flash{background:var(--warnbg)}
 .pt .n{font-size:12px;font-weight:700;color:var(--mute);padding-top:6px;font-variant-numeric:tabular-nums}
 .pt .lab{font-weight:700;padding-top:4px;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .pt .lab .crit{font-size:11px;font-weight:700;color:var(--t-warn);background:var(--warnbg);padding:2px 8px;border-radius:99px}
 .pt .desc{font-size:13px;color:var(--mute);margin-top:3px}
-.pt textarea{margin-top:10px;min-height:46px}
-.pt.err textarea{border-color:#F5B3AA}.pt.rem textarea{border-color:#B5CCF8}
+.pt textarea{margin-top:0;min-height:46px;grid-column:2 / -1}
+.pt.err textarea{border-color:#F5B3AA}.pt.rem textarea{border-color:#B5CCF8}.pt.sat textarea{border-color:#CDB8F8}
 .seg{display:inline-flex;gap:6px}
 .seg button{border:1.5px solid var(--line2);background:var(--field);padding:7px 11px;font-size:13px;font-weight:700;color:var(--mute);border-radius:10px;transition:all .12s;white-space:nowrap}
 .seg button:hover{border-color:currentColor}
-.seg button.ok{color:var(--ok)}.seg button.err{color:var(--err)}.seg button.rem{color:var(--rem)}.seg button.na{color:var(--na)}
+.seg button.ok{color:var(--ok)}.seg button.err{color:var(--err)}.seg button.rem{color:var(--rem)}.seg button.sat{color:var(--sat)}.seg button.na{color:var(--na)}
 .seg button.ok.on{background:var(--ok);border-color:var(--ok);color:#fff}
 .seg button.err.on{background:var(--err);border-color:var(--err);color:#fff}
-.seg button.rem.on{background:var(--rem);border-color:var(--rem);color:#fff}
+.seg button.rem.on{background:var(--rem);border-color:var(--rem);color:#fff}.seg button.sat.on{background:var(--sat);border-color:var(--sat);color:#fff}
 .seg button.na.on{background:var(--na);border-color:var(--na);color:#fff}
 .pt:not(.todo) .seg button:not(.on){opacity:.55}
 .pt:not(.todo) .seg button:not(.on):hover{opacity:1}
@@ -150,9 +150,9 @@ main{padding:24px 40px 80px;min-width:0}
 .coach-t{font-size:12px;font-weight:800;color:var(--brand);margin-bottom:4px}
 .coach-i{display:flex;flex-direction:column;padding:8px 0 8px 12px;border-top:1px solid var(--line);font-size:14px;position:relative}
 .coach-i::before{content:"";position:absolute;left:0;top:12px;width:6px;height:6px;border-radius:50%;background:var(--err)}
-.coach-i.rem::before{background:var(--rem)}
+.coach-i.rem::before{background:var(--rem)}.coach-i.sat::before{background:var(--sat)}
 .coach-i:first-of-type{border-top:0}.coach-i span{color:var(--ink2);font-size:13px}
-.coach-i.rem b::after{content:" · remarque, sans perte de points";font-weight:600;color:var(--rem);font-size:12px}
+.coach-i.rem b::after{content:" · remarque, sans perte de points";font-weight:600;color:var(--rem);font-size:12px}.coach-i.sat b::after{content:" · satisfaction client, sans perte de points";font-weight:600;color:var(--sat);font-size:12px}
 
 /* ---------- dashboard ---------- */
 .filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:18px}
@@ -216,7 +216,7 @@ table.t tr.click:hover td{background:var(--paper)}
 .kv dd{margin:0}
 .res{display:flex;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:14px}
 .res .st{width:70px;flex:none;font-size:11px;font-weight:800;text-align:center;padding:3px 0;border-radius:99px;height:fit-content}
-.st.ok{background:var(--okbg);color:var(--t-ok)}.st.err{background:var(--errbg);color:var(--t-err)}.st.na{background:var(--nabg);color:#555}.st.rem{background:var(--rembg);color:var(--t-rem)}
+.st.ok{background:var(--okbg);color:var(--t-ok)}.st.err{background:var(--errbg);color:var(--t-err)}.st.na{background:var(--nabg);color:#555}.st.rem{background:var(--rembg);color:var(--t-rem)}.st.sat{background:var(--satbg);color:var(--t-sat)}
 .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:12px 18px;border-radius:14px;z-index:60;box-shadow:var(--shadow);font-weight:600}
 .spin{width:18px;height:18px;border:2.5px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite}
 .spin.d{border-color:var(--line);border-top-color:var(--brand)}
@@ -324,7 +324,7 @@ nav.side::after{content:"";position:absolute;width:220px;height:220px;border-rad
 .hcli .sub{font-size:12px;color:var(--mute);display:flex;gap:8px;align-items:center;margin-top:2px;flex-wrap:wrap}
 .echips{display:flex;gap:5px;flex-wrap:wrap}
 .echip{font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--errbg);color:var(--t-err);white-space:nowrap}
-.echip.rem{background:var(--rembg);color:var(--t-rem)}
+.echip.rem{background:var(--rembg);color:var(--t-rem)}.echip.sat{background:var(--satbg);color:var(--t-sat)}
 .echip.more{background:var(--nabg);color:var(--mute)}
 .perfect{font-size:12px;font-weight:700;color:var(--t-ok);display:inline-flex;align-items:center;gap:6px}
 .perfect::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ok)}
@@ -359,9 +359,9 @@ nav.side::after{content:"";position:absolute;width:220px;height:220px;border-rad
   --brand:#5C5CE0; --brand-2:#7070F0; --brand-bg:#25264F;
   --paper:#0E0F22; --card:#17182F; --ink:#ECEDF8; --ink2:#C3C5DF; --mute:#9396B6; --line:#272945; --line2:#363959;
   --ok:#3CC064; --okbg:#15331F; --err:#FF6B5A; --errbg:#3B1C1A; --warn:#F8B800; --warnbg:#3A3014;
-  --rem:#6B9CFF; --rembg:#1B2A4E; --na:#8E91AC; --nabg:#24263F; --accent:#6B9CFF; --accentbg:#1B2A4E;
+  --rem:#6B9CFF; --rembg:#1B2A4E; --sat:#A98BFF; --satbg:#2A2150; --na:#8E91AC; --nabg:#24263F; --accent:#6B9CFF; --accentbg:#1B2A4E;
   --field:#1D1F3A; --glass:rgba(23,24,47,.94);
-  --t-ok:#7EE29B; --t-err:#FF9C90; --t-warn:#FFD35C; --t-rem:#9DBEFF;
+  --t-ok:#7EE29B; --t-err:#FF9C90; --t-warn:#FFD35C; --t-rem:#9DBEFF; --t-sat:#C7B3FF;
   --shadow:0 1px 2px rgba(0,0,0,.3),0 12px 30px -18px rgba(0,0,0,.7);
 }
 :root[data-theme=dark] .logo-light{display:none!important}
@@ -751,8 +751,10 @@ async function loadRecords() {
   S.records = recs.filter(r => !(hb && (r.createdAt || r.date) < hb) && !hid.has(r.gid)); S.loaded = true;
 }
 /* Une tâche = un contrôle, en texte clair. L'outil relit la description lisible. */
-const ST_ICON = { ok: "✅", err: "❌", rem: "🔵", na: "➖" };
-const ST_SUFFIX = { rem: " (remarque)", na: " (ne s'applique pas)" };
+const ST_ICON = { ok: "✅", err: "❌", rem: "🔵", sat: "🟣", na: "➖" };
+const isRem = st => st === "rem" || st === "sat";
+const ST_LABEL = { ok: "Conforme", err: "Erreur", rem: "Remarque", sat: "Remarque satisfaction client", na: "N/A" };
+const ST_SUFFIX = { rem: " (remarque)", sat: " (remarque satisfaction client)", na: " (ne s'applique pas)" };
 function memberByName(n) { const k = norm(n); return S.cfg.members.find(m => norm(m.name) === k) || null; }
 function labelToId(label) {
   const k = norm(label);
@@ -778,7 +780,7 @@ function parseControl(t) {
     const st = Object.keys(ST_ICON).find(k => l.startsWith(ST_ICON[k])); if (!st) continue;
     let rest = l.slice(ST_ICON[st].length).trim(); let note = "";
     const i = rest.indexOf(" : "); if (i > 0) { note = rest.slice(i + 3).trim(); rest = rest.slice(0, i); }
-    rest = rest.replace(/\s*⚠️\s*$/, "").replace(/\s*\((remarque|ne s'applique pas)\)\s*$/, "").trim();
+    rest = rest.replace(/\s*⚠️\s*$/, "").replace(/\s*\((remarque satisfaction client|remarque|ne s'applique pas)\)\s*$/, "").trim();
     const id = labelToId(rest); results[id] = st; labels[id] = rest; if (note) notes[id] = note;
   }
   if (!Object.keys(results).length) return null;
@@ -800,7 +802,7 @@ function parseControl(t) {
 function recordName(r) { return `${r.clientId ? r.clientId + " " : ""}${r.clientName}`; }
 function recordNotes(r) {
   const pts = S.cfg.checklists.opti || []; const lab = (k) => r.labels?.[k] || pts.find(p => p.id === k)?.label || k;
-  const errs = Object.keys(r.results).filter(k => r.results[k] === "err"), rems = Object.keys(r.results).filter(k => r.results[k] === "rem");
+  const errs = Object.keys(r.results).filter(k => r.results[k] === "err"), rems = Object.keys(r.results).filter(k => isRem(r.results[k]));
   const b = band(pct(r.score, r.total), (r.critical || []).length > 0);
   let h = `<body><strong>Note : ${pct(r.score, r.total)} % · ${xml(b.label)}</strong>\n`;
   h += `${errs.length} erreur${errs.length > 1 ? "s" : ""} · ${rems.length} remarque${rems.length > 1 ? "s" : ""}${(r.critical || []).length ? " · point critique échoué ⚠️" : ""}\n\n`;
@@ -809,7 +811,7 @@ function recordNotes(r) {
   if (r.link && /^https:\/\//.test(r.link)) h += `\nLien de la fiche : ${xml(r.link)}`;
   if (r.imported) h += `\nSource : ancien système${r.oldScore != null ? ` (note inscrite à l'époque : ${r.oldScore}/22)` : ""}`;
   if (r.comment) h += `<h2>Résumé</h2>${xml(r.comment).replace(/\n/g, "\n")}`;
-  const order = { err: 0, rem: 1, na: 2, ok: 3 };
+  const order = { err: 0, rem: 1, sat: 1, na: 2, ok: 3 };
   const ids = Object.keys(r.results).sort((a, c) => order[r.results[a]] - order[r.results[c]]);
   h += `<h2>Points évalués</h2><ul>${ids.map(k => { const st = r.results[k]; return `<li>${ST_ICON[st]} ${xml(lab(k))}${ST_SUFFIX[st] || ""}${(r.critical || []).includes(k) ? " ⚠️" : ""}${r.notes?.[k] ? ` : ${xml(r.notes[k])}` : ""}</li>`; }).join("")}</ul>`;
   const co = coach(r);
@@ -881,9 +883,9 @@ function stripRec(r) { const o = Object.assign({}, r); delete o.gid; delete o.ur
 function memberById(id) { return S.cfg.members.find(m => m.id === id); }
 function coach(r) {
   const pts = S.cfg.checklists[r.type] || [];
-  return Object.keys(r.results).filter(k => r.results[k] === "err" || r.results[k] === "rem").map(k => {
-    const p = pts.find(x => x.id === k); const rem = r.results[k] === "rem";
-    return { id: k, label: r.labels?.[k] || p?.label || k, tip: (p && p.tip) || DEFAULT_TIP, crit: !rem && !!p?.critical, w: rem ? 0 : p?.w || 2, rem };
+  return Object.keys(r.results).filter(k => r.results[k] === "err" || isRem(r.results[k])).map(k => {
+    const p = pts.find(x => x.id === k); const rem = isRem(r.results[k]);
+    return { id: k, label: r.labels?.[k] || p?.label || k, tip: (p && p.tip) || DEFAULT_TIP, crit: !rem && !!p?.critical, w: rem ? 0 : p?.w || 2, rem, st: r.results[k] };
   }).sort((a, b) => b.w - a.w);
 }
 function userName(g) { const u = TEAM_USERS.find(x => x.gid === g) || (S.teamUsers || []).find(x => x.gid === g); return u ? u.name.split(" ")[0] : "la personne responsable"; }
@@ -901,7 +903,7 @@ function computeScore(form) {
   const sc = scoreOf(form.type, res);
   const errs = pts.filter(p => res[p.id] === "err");
   const crit = errs.filter(p => p.critical);
-  const rems = pts.filter(p => res[p.id] === "rem");
+  const rems = pts.filter(p => isRem(res[p.id]));
   const p = pct(sc.earned, sc.possible);
   return { score: sc.earned, total: sc.possible, pct: p, band: band(p, crit.length > 0), errs, rems, crit, count: pts.length, pending, done: pts.length - pending.length };
 }
@@ -1035,7 +1037,7 @@ function renderForm(m) {
   const members = S.cfg.members.filter(x => x.active !== false || x.id === f.memberId);
   m.innerHTML = `
   <div class="head">
-    <div><h1>${f.editGid ? "Modifier le contrôle" : "Nouveau contrôle"}</h1><p>Évalue chaque point : Conforme, Erreur, Remarque satisfaction client ou N/A. La note apparaît quand tout est évalué.</p></div>
+    <div><h1>${f.editGid ? "Modifier le contrôle" : "Nouveau contrôle"}</h1><p>Évalue chaque point : Conforme, Erreur, Remarque, Remarque satisfaction client ou N/A. La note apparaît quand tout est évalué.</p></div>
   </div>
   <div class="formgrid">
     <div>
@@ -1077,14 +1079,15 @@ function ptRow(p, i) {
     <div class="n">${String(i + 1).padStart(2, "0")}</div>
     <div><div class="lab">${esc(p.label)}${p.critical ? '<span class="crit">⚠️ critique</span>' : ""}<span class="wt w${p.w || 2}" title="Poids dans la note">${WEIGHTS[p.w || 2]}</span></div>
       <div class="desc">${esc(p.desc || "")}</div>
-      ${st === "err" || st === "rem" ? `<textarea class="inp" data-note="${esc(p.id)}" placeholder="${st === "rem" ? "Qu'as-tu remarqué ? (aucun point retiré)" : "Qu'est-ce qui est à corriger ?"}">${esc(f.notes[p.id] || "")}</textarea>` : ""}
     </div>
     <div class="seg">
       <button class="ok ${st === "ok" ? "on" : ""}" data-set="ok" title="Conforme">✓ Conforme</button>
       <button class="err ${st === "err" ? "on" : ""}" data-set="err" title="Erreur : retire des points">✕ Erreur</button>
-      <button class="rem ${st === "rem" ? "on" : ""}" data-set="rem" title="Petite remarque : notée et suivie, mais aucun point retiré">Remarque satisfaction client</button>
+      <button class="rem ${st === "rem" ? "on" : ""}" data-set="rem" title="Petite remarque : notée et suivie, mais aucun point retiré">Remarque</button>
+      <button class="sat ${st === "sat" ? "on" : ""}" data-set="sat" title="Remarque liée à la satisfaction client : notée, aucun point retiré">Remarque satisfaction client</button>
       <button class="na ${st === "na" ? "on" : ""}" data-set="na" title="Ne s'applique pas (compte comme conforme)">N/A</button>
     </div>
+      ${st === "err" || isRem(st) ? `<textarea class="inp" data-note="${esc(p.id)}" placeholder="${st === "sat" ? "Commentaire sur la satisfaction client (aucun point retiré)" : st === "rem" ? "Qu'as-tu remarqué ? (aucun point retiré)" : "Qu'est-ce qui est à corriger ?"}">${esc(f.notes[p.id] || "")}</textarea>` : ""}
   </div>`;
 }
 function bindPoints() {
@@ -1096,7 +1099,7 @@ function bindPoints() {
       const pts = checklist(f.type); const i = pts.findIndex(p => p.id === id);
       const tmp = document.createElement("div"); tmp.innerHTML = ptRow(pts[i], i);
       row.replaceWith(tmp.firstElementChild); bindPoints(); renderVerdict();
-      if (b.dataset.set === "err" || b.dataset.set === "rem") { const ta = document.querySelector(`[data-note="${CSS.escape(id)}"]`); ta && ta.focus(); }
+      if (b.dataset.set === "err" || isRem(b.dataset.set)) { const ta = document.querySelector(`[data-note="${CSS.escape(id)}"]`); ta && ta.focus(); }
     });
     const ta = row.querySelector("textarea");
     if (ta) ta.oninput = (e) => { f.notes[id] = e.target.value; };
@@ -1116,7 +1119,7 @@ function ring(score, total, size = 92, forceCol) {
 }
 function coachList(items) {
   if (!items.length) return `<div class="coach ok"><b>Contrôle parfait.</b> Rien à aborder : une bonne occasion de souligner le travail bien fait.</div>`;
-  return `<div class="coach"><div class="coach-t">Comment aborder les points</div>${items.map(c => `<div class="coach-i ${c.rem ? "rem" : ""}"><b>${esc(c.label)}${c.crit ? " ⚠️" : ""}</b><span>${esc(c.tip)}</span></div>`).join("")}</div>`;
+  return `<div class="coach"><div class="coach-t">Comment aborder les points</div>${items.map(c => `<div class="coach-i ${c.rem ? c.st : ""}"><b>${esc(c.label)}${c.crit ? " ⚠️" : ""}</b><span>${esc(c.tip)}</span></div>`).join("")}</div>`;
 }
 function renderVerdict() {
   const f = S.form; const box = $("#verdictBox"); if (!box) return;
@@ -1154,7 +1157,7 @@ async function saveControl() {
   const btn = $("#saveBtn"); btn.disabled = true; btn.innerHTML = '<div class="spin"></div>Envoi du contrôle…';
   const pts = checklist(f.type);
   const labels = {}, results = {}, notes = {};
-  pts.forEach(p => { labels[p.id] = p.label; results[p.id] = f.results[p.id] || "ok"; if (results[p.id] === "err" || results[p.id] === "rem") notes[p.id] = f.notes[p.id].trim(); });
+  pts.forEach(p => { labels[p.id] = p.label; results[p.id] = f.results[p.id] || "ok"; if (results[p.id] === "err" || isRem(results[p.id])) notes[p.id] = f.notes[p.id].trim(); });
   const old = f.editGid ? S.records.find(r => r.gid === f.editGid) : null;
   const rec = {
     v: 1, type: f.type, clientId: f.clientId.trim(), clientName: f.clientName.trim(), link: f.link.trim(),
@@ -1227,7 +1230,7 @@ function pointStats(recs) {
     if (!m.has(k)) m.set(k, { key: k, type: r.type, id, label: pointLabel(r.type, id, r), err: 0, rem: 0, appl: 0, crit: false, who: {}, occ: [] });
     const o = m.get(k);
     if (st !== "na") o.appl++;
-    if (st === "rem") { o.rem++; o.occ.push(r); }
+    if (isRem(st)) { o.rem++; o.occ.push(r); }
     if (st === "err") { o.err++; o.who[r.memberName] = (o.who[r.memberName] || 0) + 1; o.occ.push(r); if ((r.critical || []).includes(id)) o.crit = true; }
   }
   return [...m.values()].filter(o => o.err > 0).sort((a, b) => b.err - a.err || (b.err / b.appl) - (a.err / a.appl));
@@ -1238,7 +1241,7 @@ function memberStats(recs) {
     if (!m.has(r.memberId)) m.set(r.memberId, { id: r.memberId, name: r.memberName, n: 0, sum: 0, perfect: 0, crit: 0, last: "", pts: {} });
     const o = m.get(r.memberId);
     o.n++; o.sum += r.score / r.total; if (r.score === r.total) o.perfect++; o.crit += (r.critical || []).length; if (r.date > o.last) o.last = r.date;
-    for (const [id, st] of Object.entries(r.results)) if (st === "err" || st === "rem") { const k = r.type + ":" + id; o.pts[k] = (o.pts[k] || 0) + 1; }
+    for (const [id, st] of Object.entries(r.results)) if (st === "err" || isRem(st)) { const k = r.type + ":" + id; o.pts[k] = (o.pts[k] || 0) + 1; }
   }
   return [...m.values()].sort((a, b) => a.sum / a.n - b.sum / b.n);
 }
@@ -1343,7 +1346,7 @@ function openOccurrences(p) {
   ov.innerHTML = `<div class="drawer"><div class="row" style="justify-content:space-between"><span class="tag">${esc(S.cfg.types[p.type]?.label || p.type)}</span><button class="iconb" id="x">✕</button></div>
   <h2 style="margin-top:10px">${esc(p.label)}${p.crit ? " ⚠️" : ""}</h2>
   <div style="color:var(--mute)">${p.err} erreur${p.err > 1 ? "s" : ""} sur ${p.appl} contrôle${p.appl > 1 ? "s" : ""} où le point s'applique (${pct(p.err, p.appl)} %)${p.rem ? ` · ${p.rem} remarque${p.rem > 1 ? "s" : ""} (en bleu)` : ""}</div>
-  <div style="margin-top:18px">${p.occ.map(r => `<div class="res"><span class="st ${r.results[p.id] === "rem" ? "rem" : "err"}" title="${r.results[p.id] === "rem" ? "Remarque satisfaction client" : "Erreur"}">${esc(fmtDate(r.date))}</span><div style="flex:1"><b>${esc(r.memberName)}</b> · ${esc(r.clientId)} ${esc(r.clientName)}<br><span style="color:var(--ink2)">${esc(r.notes[p.id] || "")}</span></div>${asanaBtn(r.gid, r.url, "Asana ↗", "btn ghost sm")}</div>`).join("")}</div></div>`;
+  <div style="margin-top:18px">${p.occ.map(r => `<div class="res"><span class="st ${isRem(r.results[p.id]) ? r.results[p.id] : "err"}" title="${ST_LABEL[r.results[p.id]] || "Erreur"}">${esc(fmtDate(r.date))}</span><div style="flex:1"><b>${esc(r.memberName)}</b> · ${esc(r.clientId)} ${esc(r.clientName)}<br><span style="color:var(--ink2)">${esc(r.notes[p.id] || "")}</span></div>${asanaBtn(r.gid, r.url, "Asana ↗", "btn ghost sm")}</div>`).join("")}</div></div>`;
   document.body.appendChild(ov);
   ov.onclick = e => { if (e.target === ov) ov.remove(); };
   $("#x", ov).onclick = () => ov.remove();
@@ -1379,8 +1382,8 @@ function renderHist(m) {
   const row = (r) => {
     const [y, mm, d] = r.date.split("-");
     const errs = Object.keys(r.results).filter(k => r.results[k] === "err");
-    const rems = Object.keys(r.results).filter(k => r.results[k] === "rem");
-    const chips = [...errs.map(k => `<span class="echip">${esc(r.labels[k] || k)}</span>`), ...rems.map(k => `<span class="echip rem">${esc(r.labels[k] || k)}</span>`)];
+    const rems = Object.keys(r.results).filter(k => isRem(r.results[k]));
+    const chips = [...errs.map(k => `<span class="echip">${esc(r.labels[k] || k)}</span>`), ...rems.map(k => `<span class="echip ${r.results[k]}">${esc(r.labels[k] || k)}</span>`)];
     return `<button class="hrow" data-g="${esc(r.gid)}">
       <div class="hdate"><b>${+d}</b><span>${MONTHS_S[+mm - 1]}</span></div>
       <div class="hmem">${avatar(r.memberName)}<div>${esc(r.memberName)}<small>par ${esc(r.controllerName || "-")}</small></div></div>
@@ -1406,7 +1409,7 @@ function openRecord(r) {
   const ov = document.createElement("div"); ov.className = "ov";
   const ids = Object.keys(r.results);
   const b = band(pct(r.score, r.total), (r.critical || []).length > 0);
-  const ord = { err: 0, rem: 1, na: 2, ok: 3 };
+  const ord = { err: 0, rem: 1, sat: 1, na: 2, ok: 3 };
   ov.innerHTML = `<div class="drawer"><div class="row" style="justify-content:space-between"><span class="tag">${esc(S.cfg.types[r.type]?.label || r.type)}${r.imported ? " · ancien système" : ""}</span><button class="iconb" id="x" aria-label="Fermer">✕</button></div>
   <div class="ring" style="margin-top:14px">${ring(r.score, r.total, 84)}<div><h2>${esc(r.clientName)}</h2><div style="color:var(--mute)">${esc(r.clientId)} · <span class="score ${b.cls}">${pct(r.score, r.total)} % · ${esc(b.label)}</span></div></div></div>
   ${r.imported ? `<div class="msg i">Contrôle importé de l'ancien système. ${r.status === "verified" ? `Vérifié : correspond à la note de ${r.oldScore}/22 inscrite à l'époque.` : r.status === "mismatch" ? `Attention : la note inscrite à l'époque était ${r.oldScore}/22, ce qui ne correspond pas aux erreurs commentées.` : "Aucune note inscrite à l'époque : erreurs reconstituées à partir des commentaires."} Lecture seule.</div>` : ""}
@@ -1414,7 +1417,7 @@ function openRecord(r) {
   ${r.link ? `<dt>Fiche</dt><dd>${/^https:\/\//.test(r.link) ? `<a href="${esc(r.link)}" target="_blank" rel="noopener">${esc(r.link)}</a>` : esc(r.link)}</dd>` : ""}
   ${r.comment ? `<dt>Commentaire</dt><dd>${esc(r.comment)}</dd>` : ""}</dl>
   ${coachList(coach(r))}
-  <div style="margin-top:14px">${ids.sort((a, c) => ord[r.results[a]] - ord[r.results[c]]).map(k => `<div class="res"><span class="st ${r.results[k]}">${{ ok: "Conforme", err: "Erreur", rem: "Remarque satisfaction client", na: "N/A" }[r.results[k]]}</span><div><b>${esc(r.labels[k] || k)}</b>${(r.critical || []).includes(k) ? " ⚠️" : ""}${r.notes[k] ? `<br><span style="color:var(--ink2)">${esc(r.notes[k])}</span>` : ""}</div></div>`).join("")}</div>
+  <div style="margin-top:14px">${ids.sort((a, c) => ord[r.results[a]] - ord[r.results[c]]).map(k => `<div class="res"><span class="st ${r.results[k]}">${ST_LABEL[r.results[k]]}</span><div><b>${esc(r.labels[k] || k)}</b>${(r.critical || []).includes(k) ? " ⚠️" : ""}${r.notes[k] ? `<br><span style="color:var(--ink2)">${esc(r.notes[k])}</span>` : ""}</div></div>`).join("")}</div>
   <div class="row" style="margin-top:22px">${r.imported ? `<a class="btn ghost sm" href="${esc(r.url)}" target="_blank" rel="noopener">Voir l'ancien contrôle dans Asana ↗</a>` : asanaBtn(r.gid, r.url, "Ouvrir dans Asana ↗")}
   ${canEdit ? `<button class="btn sm" id="editR">Modifier</button>` : ""}
   ${isSamuel() ? `<button class="btn danger sm" id="delR">Retirer des stats</button>` : ""}</div></div>`;
