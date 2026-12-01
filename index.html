@@ -730,9 +730,20 @@ async function saveConfig(cfg) {
 /* ---------------- records ---------------- */
 async function loadRecords() {
   const tasks = await getAll(`/sections/${HIST}/tasks?opt_fields=name,html_notes,notes,permalink_url,created_at,created_by.name`);
-  if (S.isAdmin && tasks.some(t => /QCDATA:|QCIMPORT:/.test(t.notes || ""))) { await migrateLegacy(tasks); return loadRecords(); }
+  const isLegacy = (t) => /QCDATA:|QCIMPORT:/.test((t.notes || "") + (t.html_notes || ""));
+  S.legacyCount = tasks.filter(isLegacy).length;
+  if (S.legacyCount && S.isAdmin && !S.migrateTried) {
+    S.migrateTried = true;
+    try { await migrateLegacy(tasks); return loadRecords(); }
+    catch (e) { S.migrateError = e.message || String(e); console.error("Conversion", e); toast("La conversion de l'historique n'a pas fonctionné : " + S.migrateError + ". Tes contrôles restent affichés.", 9000); }
+  }
   const recs = [];
-  for (const t of tasks) { const r = parseControl(t); if (r) recs.push(r); }
+  for (const t of tasks) {
+    const r = parseControl(t); if (r) { recs.push(r); continue; }
+    const txt = t.notes || "";
+    const d = extractJSON(txt, "QCDATA:"); if (d && d.results) { recs.push(Object.assign(d, { type: "opti", gid: t.gid, url: t.permalink_url })); continue; }
+    const imp = extractJSON(txt, "QCIMPORT:"); if (imp && imp.recs) recs.push(...expandImport(imp, t.gid));
+  }
   recs.sort((a, b) => (b.date + (b.createdAt || "")).localeCompare(a.date + (a.createdAt || "")));
   const hb = S.cfg.hiddenBefore || "", hid = new Set(S.cfg.hiddenIds || []);
   S.hiddenCount = recs.filter(r => (hb && (r.createdAt || r.date) < hb) || hid.has(r.gid)).length;
@@ -817,6 +828,8 @@ async function migrateLegacy(tasks) {
       const imp = extractJSON(t.notes, "QCIMPORT:");
       if (imp && imp.recs) { expandImport(imp, t.gid).forEach(r => jobs.push({ rec: r })); toDelete.push(t.gid); }
     }
+    const have = new Set(tasks.map(t => parseControl(t)).filter(Boolean).map(r => `${norm(r.clientName)}|${r.date}|${norm(r.memberName)}`));
+    for (let j = jobs.length - 1; j >= 0; j--) { const r = jobs[j].rec; if (!jobs[j].gid && have.has(`${norm(r.clientName)}|${r.date}|${norm(r.memberName)}`)) jobs.splice(j, 1); }
     let done = 0, i = 0;
     const work = async (job) => {
       const r = job.rec;
@@ -1473,6 +1486,7 @@ async function renderCfg(m) {
   ${isSamuel() ? `<div class="card pad cfgsec danger-zone"><h2>Supprimer l'historique de l'outil</h2>
     <div class="sub">Réservé à Samuel. Retire tous les contrôles actuels des statistiques et de l'historique de l'outil, pour repartir à zéro. <b>Rien n'est supprimé dans Asana</b> : les tâches restent archivées et l'action peut être annulée.</div>
     ${S.cfg.hiddenBefore || (S.cfg.hiddenIds || []).length ? `<div class="msg i" style="margin-bottom:12px">${S.cfg.hiddenBefore ? `Historique remis à zéro le ${esc(fmtDate(S.cfg.hiddenBefore.slice(0, 10)))}. ` : ""}${(S.cfg.hiddenIds || []).length ? `${S.cfg.hiddenIds.length} contrôle(s) retiré(s) individuellement. ` : ""}${S.hiddenCount || 0} contrôle(s) masqué(s) au total.</div>` : ""}
+    ${S.legacyCount ? `<div class="msg e" style="margin-bottom:12px">${S.legacyCount} tâche(s) de l'ancien format restent à convertir en tâches lisibles.${S.migrateError ? ` Dernière erreur : ${esc(S.migrateError)}` : ""} <button class="btn sm" id="migBtn" style="margin-left:8px">Réessayer la conversion</button></div>` : ""}
     <div class="row"><button class="btn danger" id="wipeBtn">Supprimer l'historique</button>${S.cfg.hiddenBefore || (S.cfg.hiddenIds || []).length ? `<button class="btn ghost" id="restoreBtn">Restaurer tout l'historique</button>` : ""}</div></div>` : ""}
   <div class="card pad cfgsec" id="importBox"><h2>Ancien historique</h2>
     <div class="sub">Reconstitue les contrôles de l'ancien système (projet « Contrôle de qualité - Gestionnaire de contenu ») : un point compte comme erreur s'il n'est pas coché et qu'il porte un commentaire. Les commentaires deviennent les notes d'erreur. La lecture ne modifie rien dans Asana.${TEST_MODE ? " En mode test, le résultat reste dans ce navigateur." : ""}</div>
@@ -1506,6 +1520,7 @@ async function renderCfg(m) {
     catch (e) { toast("Erreur : " + e.message, 5000); b.disabled = false; b.textContent = "Enregistrer"; }
   };
   $("#impScan").onclick = () => scanOld(m);
+  const mb = $("#migBtn"); if (mb) mb.onclick = async () => { S.migrateTried = false; S.migrateError = ""; mb.disabled = true; await loadRecords(); renderWeek(); renderCfg(m); };
   const wb = $("#wipeBtn"); if (wb) wb.onclick = async () => {
     const n = S.records.length;
     if (!await confirmBox("Supprimer l'historique de l'outil ?", `${n} contrôle(s) seront retirés des statistiques et de l'historique de l'outil. Ils restent archivés dans Asana, et tu pourras les restaurer.`, "Oui, supprimer l'historique")) return;
